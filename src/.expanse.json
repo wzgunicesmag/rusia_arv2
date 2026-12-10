@@ -126,6 +126,17 @@
     },
     "e69e85f1-f2da-4a63-9ecd-7735fb823a70": {
       "components": {
+        "6c5fabd4-da0b-46c7-be4a-e59e32cd9b14": {
+          "id": "6c5fabd4-da0b-46c7-be4a-e59e32cd9b14",
+          "name": "inre-manipulacion-xr",
+          "parameters": {
+            "autoRotar": false,
+            "escalarPellizco": true,
+            "mirarCamara": false,
+            "rotarArrastre": true,
+            "velocidadGiro": 0.4
+          }
+        },
         "9142a5ee-f488-4aa7-afa8-a20ff68650be": {
           "id": "9142a5ee-f488-4aa7-afa8-a20ff68650be",
           "name": "inre-material-modelo",
@@ -199,6 +210,17 @@
     },
     "f8bc3bc3-6aac-466a-921e-d18aa17f9c7d": {
       "components": {
+        "5bbf6c2b-ac9c-4f69-954f-acbcc9eeee32": {
+          "id": "5bbf6c2b-ac9c-4f69-954f-acbcc9eeee32",
+          "name": "inre-manipulacion-xr",
+          "parameters": {
+            "autoRotar": false,
+            "escalarPellizco": true,
+            "mirarCamara": false,
+            "rotarArrastre": true,
+            "velocidadGiro": 0.4
+          }
+        },
         "__inre_aparicion__": {
           "id": "__inre_aparicion__",
           "name": "inre-aparicion",
@@ -208,17 +230,6 @@
             "esGltf": true,
             "esTextura": true,
             "esVideo": false
-          }
-        },
-        "a8106b85-62a0-42c8-a4a0-28f1aff102f2": {
-          "id": "a8106b85-62a0-42c8-a4a0-28f1aff102f2",
-          "name": "inre-manipulacion-xr",
-          "parameters": {
-            "autoRotar": true,
-            "escalarPellizco": true,
-            "mirarCamara": true,
-            "rotarArrastre": true,
-            "velocidadGiro": 0.4
           }
         },
         "dc6f6bac-b2ee-4ede-902b-b27e6c3632e7": {

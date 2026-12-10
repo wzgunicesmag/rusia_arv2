@@ -5,59 +5,58 @@
 import * as ecs from '@8thwall/ecs'
 
 // ---------------------------------------------------------------------------
-// 1. Raycast ultrarrápido por BoundingBox para mallas densas (> 500 triángulos)
+// 1. Raycast ultrarrápido por BoundingBox para Mesh densas y todo SkinnedMesh
 // ---------------------------------------------------------------------------
 
-const MAX_TRIANGLES_EXACT = 500
+const MAX_TRIANGLES_EXACT = 300
+const parcheados = new WeakSet<object>()
 
-const instalarRaycastRapido = () => {
-  const T = (window as unknown as {THREE?: any}).THREE
-  if (!T || !T.Mesh || !T.Mesh.prototype || T.Mesh.prototype.__inreFastRaycast) {
-    return Boolean(T && T.Mesh && T.Mesh.prototype && T.Mesh.prototype.__inreFastRaycast)
+const parchearPrototipoRaycast = (proto: any) => {
+  if (!proto || typeof proto.raycast !== 'function' || parcheados.has(proto)) {
+    return
   }
+  const originalRaycast = proto.raycast
+  parcheados.add(proto)
 
-  const originalRaycast = T.Mesh.prototype.raycast
-  const invMatrix = new T.Matrix4()
-  const localRay = new T.Ray()
-  const hitPoint = new T.Vector3()
-  const worldHit = new T.Vector3()
-
-  T.Mesh.prototype.raycast = function inreFastRaycast(raycaster: any, intersects: any[]) {
+  proto.raycast = function inreFastRaycast(raycaster: any, intersects: any[]) {
     const geom = this.geometry
     if (!geom || !this.material) {
       return originalRaycast.call(this, raycaster, intersects)
     }
 
+    const esSkinned = Boolean(this.isSkinnedMesh)
     const triCount = geom.index
       ? geom.index.count / 3
       : (geom.attributes && geom.attributes.position ? geom.attributes.position.count / 3 : 0)
 
-    if (triCount <= MAX_TRIANGLES_EXACT) {
+    if (!esSkinned && triCount <= MAX_TRIANGLES_EXACT) {
       return originalRaycast.call(this, raycaster, intersects)
-    }
-
-    if (geom.boundingSphere === null) {
-      geom.computeBoundingSphere()
-    }
-    if (geom.boundingSphere === null) {
-      return
     }
 
     if (geom.boundingBox === null) {
       geom.computeBoundingBox()
     }
-    if (geom.boundingBox === null) {
+    const box = geom.boundingBox
+    if (!box) {
       return
     }
 
-    invMatrix.copy(this.matrixWorld).invert()
-    localRay.copy(raycaster.ray).applyMatrix4(invMatrix)
+    const mat4Ctor = this.matrixWorld && this.matrixWorld.constructor
+    const rayCtor = raycaster.ray && raycaster.ray.constructor
+    const vec3Ctor = raycaster.ray && raycaster.ray.origin && raycaster.ray.origin.constructor
+    if (!mat4Ctor || !rayCtor || !vec3Ctor) {
+      return originalRaycast.call(this, raycaster, intersects)
+    }
 
-    if (localRay.intersectBox(geom.boundingBox, hitPoint) === null) {
+    const invMatrix = new mat4Ctor().copy(this.matrixWorld).invert()
+    const localRay = new rayCtor().copy(raycaster.ray).applyMatrix4(invMatrix)
+    const hitPoint = new vec3Ctor()
+
+    if (localRay.intersectBox(box, hitPoint) === null) {
       return
     }
 
-    worldHit.copy(hitPoint).applyMatrix4(this.matrixWorld)
+    const worldHit = hitPoint.clone().applyMatrix4(this.matrixWorld)
     const distance = raycaster.ray.origin.distanceTo(worldHit)
     if (distance < raycaster.near || distance > raycaster.far) {
       return
@@ -65,34 +64,55 @@ const instalarRaycastRapido = () => {
 
     intersects.push({
       distance,
-      point: worldHit.clone(),
+      point: worldHit,
       object: this,
     })
   }
-
-  T.Mesh.prototype.__inreFastRaycast = true
-  return true
 }
 
-if (!instalarRaycastRapido()) {
-  let intentos = 0
-  const timer = window.setInterval(() => {
-    intentos += 1
-    if (instalarRaycastRapido() || intentos >= 60) {
-      window.clearInterval(timer)
+const parchearWindowThree = () => {
+  const T = (window as unknown as {THREE?: any}).THREE
+  if (!T) return false
+  if (T.Mesh && T.Mesh.prototype) parchearPrototipoRaycast(T.Mesh.prototype)
+  if (T.SkinnedMesh && T.SkinnedMesh.prototype) parchearPrototipoRaycast(T.SkinnedMesh.prototype)
+  return Boolean(T.Mesh)
+}
+
+parchearWindowThree()
+
+// Parchea también los prototipos reales de la escena del runtime (aunque THREE sea privado).
+const ecsGlobal = (window as unknown as {ecs?: any}).ecs
+if (ecsGlobal && typeof ecsGlobal.registerBehavior === 'function') {
+  let framesRevision = 0
+  ecsGlobal.registerBehavior((world: any) => {
+    framesRevision += 1
+    // Revisar cada 30 frames (al cargar nuevos GLB/FBX) con coste prácticamente nulo.
+    if (framesRevision !== 1 && framesRevision % 30 !== 0) {
+      return
     }
-  }, 250)
+    parchearWindowThree()
+    const scene = world && world.three && world.three.scene
+    if (!scene || typeof scene.traverse !== 'function') {
+      return
+    }
+    scene.traverse((obj: any) => {
+      if (obj && (obj.isMesh || obj.isSkinnedMesh)) {
+        const proto = Object.getPrototypeOf(obj)
+        if (proto && !parcheados.has(proto)) {
+          parchearPrototipoRaycast(proto)
+        }
+      }
+    })
+  })
 }
 
 // ---------------------------------------------------------------------------
-// 2. Componente `inre-manipulacion-xr` (rotar, escalar, auto-girar, billboard)
+// 2. Componente `inre-manipulacion-xr` (Quest 3 mandos + móvil + escritorio)
 // ---------------------------------------------------------------------------
 
 interface ManipState {
   dragging: boolean
-  activeTouchId: number | null
-  lastX: number
-  lastY: number
+  activePointerId: number | null
   pinching: boolean
   lastPinchDist: number
   baseScale: [number, number, number]
@@ -100,6 +120,10 @@ interface ManipState {
   yaw: number
   pitch: number
   initialized: boolean
+  xrGrabbing: boolean
+  xrGrabHand: number
+  xrLastDirX: number
+  xrLastDirY: number
 }
 
 const estados = new Map<string, ManipState>()
@@ -149,9 +173,7 @@ ecs.registerComponent({
     const key = String(component.eid)
     const st: ManipState = {
       dragging: false,
-      activeTouchId: null,
-      lastX: 0,
-      lastY: 0,
+      activePointerId: null,
       pinching: false,
       lastPinchDist: 0,
       baseScale: [1, 1, 1],
@@ -159,6 +181,10 @@ ecs.registerComponent({
       yaw: 0,
       pitch: 0,
       initialized: false,
+      xrGrabbing: false,
+      xrGrabHand: -1,
+      xrLastDirX: 0,
+      xrLastDirY: 0,
     }
     estados.set(key, st)
 
@@ -182,43 +208,38 @@ ecs.registerComponent({
       const data = event?.data
       if (!data) return
       st.dragging = true
-      st.activeTouchId = typeof data.id === 'number' ? data.id : null
-      st.lastX = data.position?.x ?? 0
-      st.lastY = data.position?.y ?? 0
+      st.activePointerId = typeof data.pointerId === 'number' ? data.pointerId : null
     }
 
     const onMove = (event: any) => {
       if (!st.dragging || !component.schema.rotarArrastre) return
       const data = event?.data
       if (!data) return
-      if (st.activeTouchId !== null && typeof data.id === 'number' && data.id !== st.activeTouchId) {
+      if (st.activePointerId !== null && typeof data.pointerId === 'number' && data.pointerId !== st.activePointerId) {
         return
       }
-      const x = data.position?.x ?? st.lastX
-      const y = data.position?.y ?? st.lastY
-      const dx = x - st.lastX
-      const dy = y - st.lastY
-      st.lastX = x
-      st.lastY = y
+      const dx = data.change?.x ?? 0
+      const dy = data.change?.y ?? 0
+      if (dx === 0 && dy === 0) return
 
       st.yaw += dx * 5.0
       st.pitch = Math.max(-1.1, Math.min(1.1, st.pitch + dy * 3.0))
-      const q = quatFromEulerYX(st.yaw, st.pitch)
-      ecs.Quaternion.set(world, component.eid, q)
+      ecs.Quaternion.set(world, component.eid, quatFromEulerYX(st.yaw, st.pitch))
     }
 
     const onEnd = (event: any) => {
       const data = event?.data
-      if (st.activeTouchId !== null && typeof data?.id === 'number' && data.id !== st.activeTouchId) {
+      if (st.activePointerId !== null && typeof data?.pointerId === 'number' && data.pointerId !== st.activePointerId) {
         return
       }
       st.dragging = false
-      st.activeTouchId = null
+      st.activePointerId = null
     }
 
+    // pointer-events.ts despacha MOVE y END al target (component.eid) cuando empezó sobre el objeto.
     world.events.addListener(component.eid, ecs.input.SCREEN_TOUCH_START, onStart)
-    world.events.addListener(world.events.globalId, ecs.input.SCREEN_TOUCH_MOVE, onMove)
-    world.events.addListener(world.events.globalId, ecs.input.SCREEN_TOUCH_END, onEnd)
+    world.events.addListener(component.eid, ecs.input.SCREEN_TOUCH_MOVE, onMove)
+    world.events.addListener(component.eid, ecs.input.SCREEN_TOUCH_END, onEnd)
 
     // Pellizco en móvil (2 dedos) y rueda del ratón en escritorio para escalar
     const onTouchMoveDom = (e: TouchEvent) => {
@@ -269,8 +290,8 @@ ecs.registerComponent({
 
     ;(component as any).__inreCleanup = () => {
       world.events.removeListener(component.eid, ecs.input.SCREEN_TOUCH_START, onStart)
-      world.events.removeListener(world.events.globalId, ecs.input.SCREEN_TOUCH_MOVE, onMove)
-      world.events.removeListener(world.events.globalId, ecs.input.SCREEN_TOUCH_END, onEnd)
+      world.events.removeListener(component.eid, ecs.input.SCREEN_TOUCH_MOVE, onMove)
+      world.events.removeListener(component.eid, ecs.input.SCREEN_TOUCH_END, onEnd)
       window.removeEventListener('touchmove', onTouchMoveDom)
       window.removeEventListener('touchend', onTouchEndDom)
       window.removeEventListener('wheel', onWheelDom)
@@ -284,14 +305,102 @@ ecs.registerComponent({
 
     const dt = Math.min(0.1, (world.time?.delta ?? 16.6) / 1000)
 
+    const initPose = () => {
+      if (st.initialized) return
+      st.initialized = true
+      try {
+        const s = ecs.Scale.get(world, component.eid)
+        st.baseScale = [s.x || 1, s.y || 1, s.z || 1]
+      } catch {}
+      try {
+        const q = ecs.Quaternion.get(world, component.eid)
+        st.yaw = eulerYFromQuat(q)
+        st.pitch = eulerXFromQuat(q)
+      } catch {}
+    }
+
+    // --- Control directo con mandos Meta Quest 3 (joysticks + gatillo en WebXR) ---
+    const renderer = (world as any).three?.renderer
+    const xrSession = renderer?.xr?.isPresenting ? renderer.xr.getSession?.() : null
+    if (xrSession && xrSession.inputSources) {
+      let rotatedOrScaled = false
+      for (const src of xrSession.inputSources) {
+        const gp = src.gamepad
+        if (!gp) continue
+
+        // Joystick (axes[2] = X, axes[3] = Y en mandos Oculus/Meta Touch)
+        const axX = gp.axes && gp.axes.length >= 4 ? gp.axes[2] : (gp.axes?.[0] ?? 0)
+        const axY = gp.axes && gp.axes.length >= 4 ? gp.axes[3] : (gp.axes?.[1] ?? 0)
+
+        if (component.schema.rotarArrastre && Math.abs(axX) > 0.15) {
+          initPose()
+          st.yaw += axX * 2.4 * dt
+          ecs.Quaternion.set(world, component.eid, quatFromEulerYX(st.yaw, st.pitch))
+          rotatedOrScaled = true
+        }
+
+        if (component.schema.escalarPellizco && Math.abs(axY) > 0.15) {
+          initPose()
+          const deltaScale = 1 - axY * 1.1 * dt
+          st.scaleFactor = Math.max(0.2, Math.min(4.0, st.scaleFactor * deltaScale))
+          ecs.Scale.set(world, component.eid, {
+            x: st.baseScale[0] * st.scaleFactor,
+            y: st.baseScale[1] * st.scaleFactor,
+            z: st.baseScale[2] * st.scaleFactor,
+          })
+          rotatedOrScaled = true
+        }
+
+        // Botón gatillo (buttons[0]) o grip (buttons[1]) pulsado -> rotar con movimiento del mando
+        const triggerPressed = Boolean(gp.buttons?.[0]?.pressed || gp.buttons?.[1]?.pressed)
+        if (component.schema.rotarArrastre && triggerPressed) {
+          const ctrlIdx = src.handedness === 'left' ? 0 : 1
+          const ctrl = renderer.xr.getController?.(ctrlIdx)
+          if (ctrl && ctrl.matrixWorld) {
+            const e = ctrl.matrixWorld.elements
+            // Dirección -Z del mando en mundo
+            const dirX = -e[8]
+            const dirY = -e[9]
+            if (!st.xrGrabbing || st.xrGrabHand !== ctrlIdx) {
+              initPose()
+              st.xrGrabbing = true
+              st.xrGrabHand = ctrlIdx
+              st.xrLastDirX = dirX
+              st.xrLastDirY = dirY
+            } else {
+              const dx = dirX - st.xrLastDirX
+              const dy = dirY - st.xrLastDirY
+              st.xrLastDirX = dirX
+              st.xrLastDirY = dirY
+              if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005) {
+                st.yaw += dx * 4.5
+                st.pitch = Math.max(-1.1, Math.min(1.1, st.pitch - dy * 2.5))
+                ecs.Quaternion.set(world, component.eid, quatFromEulerYX(st.yaw, st.pitch))
+                rotatedOrScaled = true
+              }
+            }
+          }
+        } else if (st.xrGrabbing && st.xrGrabHand === (src.handedness === 'left' ? 0 : 1)) {
+          st.xrGrabbing = false
+          st.xrGrabHand = -1
+        }
+      }
+      if (rotatedOrScaled) {
+        return
+      }
+    } else if (st.xrGrabbing) {
+      st.xrGrabbing = false
+      st.xrGrabHand = -1
+    }
+
     if (component.schema.mirarCamara && !st.dragging) {
       const camObj = (world as any).three?.activeCamera
       const obj3d = (world as any).three?.entityToObject?.get(component.eid)
       if (camObj && obj3d) {
-        const T = (window as unknown as {THREE?: any}).THREE
-        if (T) {
-          const camPos = new T.Vector3()
-          const objPos = new T.Vector3()
+        const vec3Ctor = camObj.position && camObj.position.constructor
+        if (vec3Ctor) {
+          const camPos = new vec3Ctor()
+          const objPos = new vec3Ctor()
           camObj.getWorldPosition(camPos)
           obj3d.getWorldPosition(objPos)
           const dx = camPos.x - objPos.x
@@ -307,14 +416,7 @@ ecs.registerComponent({
     }
 
     if (component.schema.autoRotar && !st.dragging) {
-      if (!st.initialized) {
-        st.initialized = true
-        try {
-          const q = ecs.Quaternion.get(world, component.eid)
-          st.yaw = eulerYFromQuat(q)
-          st.pitch = eulerXFromQuat(q)
-        } catch {}
-      }
+      initPose()
       const speed = Number(component.schema.velocidadGiro) || 0.4
       st.yaw += speed * dt
       ecs.Quaternion.set(world, component.eid, quatFromEulerYX(st.yaw, st.pitch))
