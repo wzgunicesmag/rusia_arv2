@@ -469,6 +469,10 @@ if (ecsGlobal !== undefined && typeof ecsGlobal.registerBehavior === 'function')
     const radio = total === 1 ? 1.4 : total <= 3 ? 1.6 : 2.0
     const escala = total <= 2 ? 0.6 : 0.45
     const arcoTotal = total === 1 ? 0 : Math.min((total - 1) * 28, 130) * (Math.PI / 180)
+    // Los marcadores de INRE se diseñan apoyados en mesa/suelo (+Z saliendo del papel).
+    // Componer qY (mirar al usuario) * qX (-90° en X, Z_UP_TO_Y_UP) los deja de pie
+    // sobre una mesa virtual frente al usuario en lugar de acostados/vistos desde arriba.
+    const SQRT1_2 = Math.SQRT1_2
 
     for (let i = 0; i < total; i += 1) {
       const angulo = total === 1
@@ -477,11 +481,18 @@ if (ecsGlobal !== undefined && typeof ecsGlobal.registerBehavior === 'function')
       const x = radio * Math.sin(angulo)
       const z = -radio * Math.cos(angulo)
       const halfY = -angulo / 2
+      const sinY = Math.sin(halfY)
+      const cosY = Math.cos(halfY)
 
       world.events.dispatch(world.events.globalId, 'reality.imagefound', {
         name: nombres[i],
-        position: {x, y: 1.15, z},
-        rotation: {x: 0, y: Math.sin(halfY), z: 0, w: Math.cos(halfY)},
+        position: {x, y: 1.05, z},
+        rotation: {
+          x: -cosY * SQRT1_2,
+          y: sinY * SQRT1_2,
+          z: sinY * SQRT1_2,
+          w: cosY * SQRT1_2,
+        },
         scale: escala,
       })
     }

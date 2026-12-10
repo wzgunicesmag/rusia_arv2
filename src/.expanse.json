@@ -210,6 +210,17 @@
             "esVideo": false
           }
         },
+        "a8106b85-62a0-42c8-a4a0-28f1aff102f2": {
+          "id": "a8106b85-62a0-42c8-a4a0-28f1aff102f2",
+          "name": "inre-manipulacion-xr",
+          "parameters": {
+            "autoRotar": true,
+            "escalarPellizco": true,
+            "mirarCamara": true,
+            "rotarArrastre": true,
+            "velocidadGiro": 0.4
+          }
+        },
         "dc6f6bac-b2ee-4ede-902b-b27e6c3632e7": {
           "id": "dc6f6bac-b2ee-4ede-902b-b27e6c3632e7",
           "name": "inre-material-modelo",
