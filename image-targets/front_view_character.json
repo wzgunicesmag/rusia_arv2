@@ -1,0 +1,27 @@
+{
+  "imagePath": "image-targets/front_view_character_luminance.png",
+  "resources": {
+    "originalImage": "front_view_character_original.png",
+    "croppedImage": "front_view_character_cropped.png",
+    "thumbnailImage": "front_view_character_thumbnail.png",
+    "luminanceImage": "front_view_character_luminance.png"
+  },
+  "name": "front_view_character",
+  "type": "PLANAR",
+  "metadata": null,
+  "moveable": false,
+  "physicalWidthInMeters": null,
+  "properties": {
+    "top": 0,
+    "left": 135,
+    "width": 810,
+    "height": 1080,
+    "isRotated": false,
+    "originalWidth": 1080,
+    "originalHeight": 1080
+  },
+  "userMetadataIsJson": true,
+  "loadAutomatically": true,
+  "created": 1796894107333,
+  "updated": 1796894107333
+}

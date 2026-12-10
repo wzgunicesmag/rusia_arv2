@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "modelId": "7589aa9cce923a22dc8e9f264c2c7da6",
+  "name": "7589aa9cce923a22dc8e9f264c2c7da6",
+  "sourceFormat": "obj",
+  "bounds": {
+    "min": [
+      -0.30765500664711,
+      0,
+      -0.3127259910106659
+    ],
+    "max": [
+      0.30371299386024475,
+      1.1157790422439575,
+      0.15080800652503967
+    ],
+    "center": [
+      -0.001971006393432617,
+      0.5578895211219788,
+      -0.08095899224281311
+    ],
+    "radius": 0.677051968098948
+  },
+  "analysis": {
+    "vertices": 34653,
+    "triangles": 50000,
+    "materials": 1,
+    "submeshes": 1,
+    "fileBytes": 3257630,
+    "hasUvs": true,
+    "hasNormals": false,
+    "hasTangents": false,
+    "hasVertexColors": false,
+    "hasVariedVertexColors": false,
+    "textureCount": 0,
+    "textureMaxResolution": 0,
+    "textureTotalBytes": 0,
+    "dimensions": [
+      0.6113680005073547,
+      1.1157790422439575,
+      0.46353399753570557
+    ],
+    "boundingBox": {
+      "min": [
+        -0.30765500664711,
+        0,
+        -0.3127259910106659
+      ],
+      "max": [
+        0.30371299386024475,
+        1.1157790422439575,
+        0.15080800652503967
+      ]
+    },
+    "hasRigging": false,
+    "hasAnimations": false,
+    "hasMorphTargets": false,
+    "estimatedRamBytes": 4550690,
+    "estimatedGpuBytes": 1293060,
+    "issues": [
+      {
+        "code": "missing-normals",
+        "severity": "warn",
+        "message": "Faltan normales de vértice; se calcularán automáticamente para evitar sombreado negro."
+      }
+    ],
+    "needsOptimization": true,
+    "recommendedProfile": "balanced"
+  },
+  "profile": "auto",
+  "lods": [
+    {
+      "level": 0,
+      "path": "lod0.glb",
+      "triangles": 40000,
+      "vertices": 29482,
+      "bytes": 1188764,
+      "geometricError": 0.00054,
+      "screenSizeThreshold": 0.56
+    },
+    {
+      "level": 1,
+      "path": "lod1.glb",
+      "triangles": 18566,
+      "vertices": 16344,
+      "bytes": 616240,
+      "geometricError": 0.00234,
+      "screenSizeThreshold": 0.32
+    },
+    {
+      "level": 2,
+      "path": "lod2.glb",
+      "triangles": 8618,
+      "vertices": 8985,
+      "bytes": 320248,
+      "geometricError": 0.00696,
+      "screenSizeThreshold": 0.16
+    },
+    {
+      "level": 3,
+      "path": "lod3.glb",
+      "triangles": 4000,
+      "vertices": 5153,
+      "bytes": 172864,
+      "geometricError": 0.02164,
+      "screenSizeThreshold": 0
+    }
+  ],
+  "textures": [],
+  "recommendedInitialLod": 3,
+  "streaming": {
+    "progressive": true,
+    "memoryBudgetMb": 96,
+    "meshCompression": "none",
+    "textureCompression": "webp"
+  },
+  "bakedMaps": {
+    "normal": false,
+    "ao": false,
+    "baseColorFromVertex": false
+  }
+}
