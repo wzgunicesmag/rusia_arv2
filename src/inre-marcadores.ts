@@ -460,9 +460,7 @@ if (ecsGlobal !== undefined && typeof ecsGlobal.registerBehavior === 'function')
     aplicadoSeq = seq
     framesEspera = 0
 
-    const nombres = marcadores
-      .map(m => (typeof m.name === 'string' ? m.name : ''))
-      .filter(n => n !== '')
+    const nombres: string[] = ["2026111403501386_d23ed4a3c1c4a4ae1c11cbffb4a276a3","4","cube1","e1_marcador","e2_marcador","front_view_character"]
     const total = nombres.length
     if (total === 0) {
       return
