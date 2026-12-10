@@ -39,8 +39,8 @@
         "xr": {
           "xrCameraType": "world",
           "phone": "AR",
-          "desktop": "disabled",
-          "headset": "disabled",
+          "desktop": "3D",
+          "headset": "AR",
           "direction": "back"
         }
       },

@@ -626,11 +626,48 @@ const montar = () => {
           return
         }
 
-        if (estado === 'hasDesktop3D') {
-          avisar(
-            'Este dispositivo no está abriendo la cámara, así que no se puede '
-            + 'reconocer el marcador. Abre la experiencia en un móvil.'
+        if (estado === 'requestingWebXr') {
+          escribir(
+            'Preparando realidad mixta…',
+            'Toca «Enter AR» o «Enter VR» para iniciar la experiencia en tu visor.',
+            false
           )
+          return
+        }
+
+        if (estado === 'hasSessionWebXr' || estado === 'hasContextWebXr') {
+          retirar()
+          return
+        }
+
+        if (estado === 'hasDesktop3D') {
+          if (sinMarcadores) {
+            retirar()
+            return
+          }
+          avisar(
+            'Este dispositivo abrió la vista 3D sin cámara, así que no se pueden '
+            + 'reconocer marcadores de imagen. Abre la experiencia en un móvil para escanear el marcador.'
+          )
+        }
+      },
+
+      onException: (error: unknown) => {
+        limpiarPermiso()
+        const detalle = error instanceof Error
+          ? error.message
+          : typeof error === 'string'
+            ? error
+            : ''
+        if (/No valid session manager/i.test(detalle)) {
+          avisar(
+            'Este navegador o dispositivo no pudo iniciar una sesión AR/XR compatible. '
+            + 'Prueba en Chrome/Safari en un móvil o en el navegador de Meta Quest.'
+          )
+          return
+        }
+        if (detalle !== '') {
+          avisar('No se pudo iniciar la experiencia XR (' + detalle + ').')
         }
       },
     })
