@@ -181,20 +181,87 @@
       "order": 0.6586752419899535,
       "parentId": "76fd00b6-f06c-4be6-8433-14efbe2b7644",
       "position": [
-        0,
+        -0.519,
         0,
         0
       ],
       "rotation": [
-        0.7071067811865476,
+        0.7071067811865475,
         0,
         0,
-        0.7071067811865476
+        0.7071067811865475
       ],
       "scale": [
         1,
         1,
         1
+      ]
+    },
+    "f8bc3bc3-6aac-466a-921e-d18aa17f9c7d": {
+      "components": {
+        "__inre_aparicion__": {
+          "id": "__inre_aparicion__",
+          "name": "inre-aparicion",
+          "parameters": {
+            "cubo": 0.75,
+            "demora": 0.08,
+            "esGltf": true,
+            "esTextura": true,
+            "esVideo": false
+          }
+        },
+        "dc6f6bac-b2ee-4ede-902b-b27e6c3632e7": {
+          "id": "dc6f6bac-b2ee-4ede-902b-b27e6c3632e7",
+          "name": "inre-material-modelo",
+          "parameters": {
+            "offsetX": 0,
+            "offsetY": 0,
+            "repeatX": 1,
+            "repeatY": 1,
+            "wrap": "repeat"
+          }
+        }
+      },
+      "geometry": null,
+      "gltfModel": {
+        "src": {
+          "type": "asset",
+          "asset": "assets/Drunk_Walk.glb"
+        },
+        "animationClip": "mixamo.com",
+        "loop": true
+      },
+      "id": "f8bc3bc3-6aac-466a-921e-d18aa17f9c7d",
+      "material": {
+        "type": "basic",
+        "color": "#ffffff",
+        "textureSrc": {
+          "type": "asset",
+          "asset": "assets/texture_pbr_20250901.png"
+        },
+        "roughness": 0.85,
+        "metalness": 0,
+        "repeatY": 1,
+        "inreMaterial": "texture_pbr_20250901"
+      },
+      "name": "Drunk_Walk",
+      "order": 1.6586752419899535,
+      "parentId": "76fd00b6-f06c-4be6-8433-14efbe2b7644",
+      "position": [
+        0.234,
+        0,
+        0
+      ],
+      "rotation": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865475
+      ],
+      "scale": [
+        100,
+        100,
+        100
       ]
     }
   },

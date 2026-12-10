@@ -417,3 +417,75 @@ if (engine() !== undefined) {
     void cargarMarcadores()
   })
 }
+
+/*
+ * ┌─ Modo adaptativo para visores WebXR (Meta Quest 3, etc.) ──────────────────┐
+ * │ En visores WebXR el navegador no entrega los píxeles de la cámara          │
+ * │ passthrough a JavaScript, por lo que `reality.imagefound` nunca llega del  │
+ * │ motor y los objetos bajo un marcador permanecerían ocultos para siempre.   │
+ * │                                                                            │
+ * │ Cuando `inre-espera.ts` confirma una sesión WebXR activa                   │
+ * │ (`__inreWebXrSessionSeq > 0`), este comportamiento coloca automáticamente  │
+ * │ los marcadores frente al usuario en el espacio real (`local-floor`, altura │
+ * │ de mesa ~1.15 m), distribuidos en semicírculo si hay varios. En móvil      │
+ * │ `__inreWebXrSessionSeq` nunca cambia y este código no hace nada.           │
+ * └────────────────────────────────────────────────────────────────────────────┘
+ */
+interface EcsMinimo {
+  registerBehavior?: (
+    cb: (world: {
+      events: {
+        globalId: unknown
+        dispatch: (target: unknown, name: string, data: unknown) => void
+      }
+    }) => void
+  ) => void
+}
+
+const ecsGlobal = (window as unknown as {ecs?: EcsMinimo}).ecs
+if (ecsGlobal !== undefined && typeof ecsGlobal.registerBehavior === 'function') {
+  let aplicadoSeq = 0
+  let framesEspera = 0
+
+  ecsGlobal.registerBehavior((world) => {
+    const seq = (window as unknown as {__inreWebXrSessionSeq?: number}).__inreWebXrSessionSeq ?? 0
+    if (seq === 0 || seq === aplicadoSeq) {
+      return
+    }
+    // Esperar 2 frames para asegurar que makeImageTargetSystem ya registró sus listeners.
+    framesEspera += 1
+    if (framesEspera < 2) {
+      return
+    }
+    aplicadoSeq = seq
+    framesEspera = 0
+
+    const nombres = marcadores
+      .map(m => (typeof m.name === 'string' ? m.name : ''))
+      .filter(n => n !== '')
+    const total = nombres.length
+    if (total === 0) {
+      return
+    }
+
+    const radio = total === 1 ? 1.4 : total <= 3 ? 1.6 : 2.0
+    const escala = total <= 2 ? 0.6 : 0.45
+    const arcoTotal = total === 1 ? 0 : Math.min((total - 1) * 28, 130) * (Math.PI / 180)
+
+    for (let i = 0; i < total; i += 1) {
+      const angulo = total === 1
+        ? 0
+        : -arcoTotal / 2 + (arcoTotal * i) / (total - 1)
+      const x = radio * Math.sin(angulo)
+      const z = -radio * Math.cos(angulo)
+      const halfY = -angulo / 2
+
+      world.events.dispatch(world.events.globalId, 'reality.imagefound', {
+        name: nombres[i],
+        position: {x, y: 1.15, z},
+        rotation: {x: 0, y: Math.sin(halfY), z: 0, w: Math.cos(halfY)},
+        scale: escala,
+      })
+    }
+  })
+}

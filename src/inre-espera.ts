@@ -636,6 +636,8 @@ const montar = () => {
         }
 
         if (estado === 'hasSessionWebXr' || estado === 'hasContextWebXr') {
+          const globalWin = window as unknown as {__inreWebXrSessionSeq?: number}
+          globalWin.__inreWebXrSessionSeq = (globalWin.__inreWebXrSessionSeq ?? 0) + 1
           retirar()
           return
         }
